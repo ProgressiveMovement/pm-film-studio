@@ -69,6 +69,8 @@ export const api = {
     put<{ id: string; url: string }>("api/user/avatar", body),
   deleteAvatar: () => del<unknown>("api/user/avatar"),
   signOut: () => post<unknown>("api/auth/sign-out"),
+  deleteUser: (body: { password?: string }) =>
+    post<{ success: boolean; message: string }>("api/auth/delete-user", body),
 
   // --- Workspaces ---
   /** Older servers have no `api/workspace` list; Better Auth's list works everywhere but carries no role. */
@@ -78,6 +80,10 @@ export const api = {
         return get<Workspace[]>("api/auth/organization/list");
       throw e;
     }),
+  myProjectAccess: (workspaceId: string) =>
+    get<{ projectAccess: "all" | "selected" }>(
+      `api/workspace/${workspaceId}/project-access/me`,
+    ),
   workspaceCapabilities: (workspaceId: string) =>
     get<WorkspaceCapabilities>(`api/workspace/${workspaceId}/capabilities`),
   workspacePermission: (

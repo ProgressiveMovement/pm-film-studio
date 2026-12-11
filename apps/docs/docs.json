@@ -75,7 +75,8 @@
 							"core/functional/collaborate-with-team",
 							"core/functional/account-notifications",
 							"core/functional/personalize-your-workspace",
-							"core/functional/manage-your-account"
+							"core/functional/manage-your-account",
+							"core/functional/mobile-app"
 						]
 					},
 					{
@@ -130,6 +131,7 @@
 							"core/operations/administration",
 							"core/operations/backups",
 							"core/operations/upgrades",
+							"core/operations/postgresql-18",
 							"core/operations/troubleshooting"
 						]
 					},
@@ -156,7 +158,8 @@
 							"core/integrations/github/configuration",
 							"core/integrations/github/troubleshooting",
 							"core/integrations/gitea/setup",
-							"core/integrations/gitlab/setup"
+							"core/integrations/gitlab/setup",
+							"core/integrations/tangled/setup"
 						]
 					},
 					{

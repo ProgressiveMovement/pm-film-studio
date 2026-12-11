@@ -45,6 +45,30 @@ const labelColors = [
     color: "color-mix(in srgb, var(--destructive) 70%, var(--foreground))",
   },
   { value: "red", key: "crimson", color: "var(--destructive)" },
+  {
+    value: "blue",
+    key: "ocean",
+    color:
+      "color-mix(in srgb, var(--color-blue-600) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "sky",
+    key: "sky",
+    color:
+      "color-mix(in srgb, var(--color-sky-500) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "cyan",
+    key: "lagoon",
+    color:
+      "color-mix(in srgb, var(--color-cyan-600) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "fuchsia",
+    key: "orchid",
+    color:
+      "color-mix(in srgb, var(--color-fuchsia-600) 60%, var(--muted-foreground))",
+  },
 ];
 
 const CREATE_LABEL = ":create";

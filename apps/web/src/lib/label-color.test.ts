@@ -6,6 +6,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe("resolveLabelColor", () => {
   it("maps Kaneo's named label colors to their CSS variables", () => {
     expect(resolveLabelColor("red")).toBe("var(--destructive)");
+    expect(resolveLabelColor("sky")).toBe(
+      "color-mix(in srgb, var(--color-sky-500) 60%, var(--muted-foreground))",
+    );
   });
 
   it("preserves custom hex colors imported from external systems", () => {
