@@ -24,6 +24,30 @@ const labelColors = [
     color: "color-mix(in srgb, var(--destructive) 70%, var(--foreground))",
   },
   { value: "red", label: "Crimson", color: "var(--destructive)" },
+  {
+    value: "blue",
+    label: "Ocean",
+    color:
+      "color-mix(in srgb, var(--color-blue-600) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "sky",
+    label: "Sky",
+    color:
+      "color-mix(in srgb, var(--color-sky-500) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "cyan",
+    label: "Lagoon",
+    color:
+      "color-mix(in srgb, var(--color-cyan-600) 60%, var(--muted-foreground))",
+  },
+  {
+    value: "fuchsia",
+    label: "Orchid",
+    color:
+      "color-mix(in srgb, var(--color-fuchsia-600) 60%, var(--muted-foreground))",
+  },
 ];
 
 export default labelColors;

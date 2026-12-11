@@ -18,6 +18,7 @@ import type {
   TaskTitleChangedEvent,
   TaskUnassignedEvent,
 } from "./types";
+import { activeIntegrationCondition } from "./active-integration-condition";
 
 const plugins = new Map<string, IntegrationPlugin>();
 let eventSubscriptionsInitialized = false;
@@ -38,6 +39,7 @@ export function initializeEventSubscriptions(): void {
   subscribeToEvent<{
     taskId: string;
     userId: string;
+    currentUserId?: string;
     title: string;
     description: string;
     priority: string;
@@ -49,6 +51,7 @@ export function initializeEventSubscriptions(): void {
       taskId: data.taskId,
       projectId: data.projectId,
       userId: data.userId,
+      currentUserId: data.currentUserId,
       title: data.title,
       description: data.description,
       priority: data.priority,
@@ -276,7 +279,7 @@ async function getActiveIntegrations(projectId: string) {
   return db.query.integrationTable.findMany({
     where: and(
       eq(integrationTable.projectId, projectId),
-      eq(integrationTable.isActive, true),
+      activeIntegrationCondition(),
     ),
     with: {
       project: true,

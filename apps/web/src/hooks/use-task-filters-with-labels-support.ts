@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { countActiveFilters } from "@/lib/task-filters/count-active-filters";
 import { filterProjectTasks } from "@/lib/task-filters/filter-project-tasks";
+import {
+  expandLabelFilter,
+  type FilterLabel,
+} from "@/lib/task-filters/label-groups";
 import { customFieldSubjectId } from "@/lib/task-filters/filter-subject-id";
 import { setSubjectNegated } from "@/lib/task-filters/set-subject-negated";
 import { taskMatchesFilters } from "@/lib/task-filters/task-matches-filters";
@@ -9,6 +13,7 @@ import { useUserPreferencesStore } from "@/store/user-preferences";
 import type { ProjectWithTasks } from "@/types/project";
 import type Task from "@/types/task";
 import useGetCachedCustomFieldValues from "./queries/custom-field/use-get-all-custom-field-values-by-project";
+import useGetLabelsByWorkspace from "./queries/label/use-get-labels-by-workspace";
 import type { BoardFilters } from "./use-task-filters";
 import { useStoredState } from "./use-stored-state";
 
@@ -17,6 +22,7 @@ const DEFAULT_FILTERS: BoardFilters = {
   priority: null,
   assignee: null,
   dueDate: null,
+  startDate: null,
   labels: null,
   customFields: null,
   negated: null,
@@ -29,6 +35,7 @@ const FILTER_KEYS: Array<keyof BoardFilters> = [
   "priority",
   "assignee",
   "dueDate",
+  "startDate",
   "labels",
   "customFields",
   "negated",
@@ -78,13 +85,40 @@ export function useTaskFiltersWithLabelsSupport(
   descriptionMatches?: ReadonlySet<string>,
   ignore: ReadonlyArray<keyof BoardFilters> = NO_IGNORED_FILTERS,
 ) {
+  const [includeSubtasksOverride, setIncludeSubtasks] = useStoredState<
+    boolean | null
+  >(
+    projectId ? `kaneo:include-subtasks:${projectId}` : null,
+    (raw) => (typeof raw === "boolean" ? raw : null),
+    null,
+  );
+  const includeSubtasks =
+    includeSubtasksOverride ?? project?.includeSubtasks ?? true;
   const weekStartsOn = useUserPreferencesStore((state) => state.weekStartsOn);
   const [filters, setFilters] = useStoredState(
     projectId ? `kaneo:board-filters:${projectId}` : null,
     normalizeFilters,
     DEFAULT_FILTERS,
   );
-  const { getValuesForTask } = useGetCachedCustomFieldValues();
+  const { data: workspaceLabels } = useGetLabelsByWorkspace(
+    project?.workspaceId ?? "",
+  );
+  const labels = useMemo(() => {
+    if (!filters.labels?.length) return [];
+    const byId = new Map<string, FilterLabel>(
+      (workspaceLabels ?? []).map((label) => [label.id, label]),
+    );
+    const tasks = [
+      ...(project?.columns.flatMap((column) => column.tasks) ?? []),
+      ...(project?.plannedTasks ?? []),
+      ...(project?.archivedTasks ?? []),
+    ];
+    for (const task of tasks) {
+      // A live task update may be newer than the workspace-label query.
+      for (const label of task.labels ?? []) byId.set(label.id, label);
+    }
+    return [...byId.values()];
+  }, [workspaceLabels, project, filters.labels]);
 
   const effectiveFilters = useMemo(
     () =>
@@ -96,6 +130,15 @@ export function useTaskFiltersWithLabelsSupport(
           } as BoardFilters),
     [filters, ignore],
   );
+  // Expansion is matching-only: controls must edit the saved selection.
+  const matchingLabelIds = useMemo(
+    () => new Set(expandLabelFilter(labels, effectiveFilters.labels)),
+    [labels, effectiveFilters.labels],
+  );
+  const customFieldValues = useGetCachedCustomFieldValues(
+    effectiveFilters.customFields ? projectId : undefined,
+  );
+  const { getValuesForTask, hasData } = customFieldValues;
 
   const createMatcher = useCallback(() => {
     const context = {
@@ -105,15 +148,25 @@ export function useTaskFiltersWithLabelsSupport(
       weekStartsOn,
       today: new Date(),
       getCustomFieldValues: getValuesForTask,
+      labelIds: matchingLabelIds,
     };
-    return (task: Task) => taskMatchesFilters(task, effectiveFilters, context);
+    // Missing query data is unknown, rather than an empty value on every task.
+    const readyFilters = !hasData
+      ? { ...effectiveFilters, customFields: null }
+      : effectiveFilters;
+    return (task: Task) =>
+      (includeSubtasks || !task.isSubtask) &&
+      taskMatchesFilters(task, readyFilters, context);
   }, [
     effectiveFilters,
     project?.slug,
     textQuery,
     weekStartsOn,
     getValuesForTask,
+    hasData,
     descriptionMatches,
+    matchingLabelIds,
+    includeSubtasks,
   ]);
 
   const filterTasks = useCallback(
@@ -166,7 +219,13 @@ export function useTaskFiltersWithLabelsSupport(
   };
 
   const toggleFilter = (
-    key: "status" | "priority" | "assignee" | "dueDate" | "labels",
+    key:
+      | "status"
+      | "priority"
+      | "assignee"
+      | "dueDate"
+      | "startDate"
+      | "labels",
     value: string,
   ) => {
     setFilters((prev) => {
@@ -212,6 +271,14 @@ export function useTaskFiltersWithLabelsSupport(
   };
 
   return {
+    includeSubtasks,
+    hasIncludeSubtasksOverride: includeSubtasksOverride !== null,
+    setIncludeSubtasks,
+    customFieldValues: {
+      ...customFieldValues,
+      isLoading: !!effectiveFilters.customFields && customFieldValues.isLoading,
+      isError: !!effectiveFilters.customFields && customFieldValues.isError,
+    },
     filters: effectiveFilters,
     setFilters,
     updateFilter,

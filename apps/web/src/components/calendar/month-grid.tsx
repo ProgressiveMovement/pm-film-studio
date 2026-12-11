@@ -49,7 +49,7 @@ export default function MonthGrid({
           return (
             <div
               key={`week-${week[0].toISOString()}`}
-              className="relative grid min-h-24 flex-1 grid-cols-7 border-b border-border/70 sm:min-h-28"
+              className="relative grid min-h-24 flex-[1_0_auto] grid-cols-7 border-b border-border/70 sm:min-h-28"
               style={{
                 // Row 1 carries the date numbers, then one row per lane, then a
                 // trailing row for the per-day overflow hint.

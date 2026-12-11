@@ -53,6 +53,7 @@ export default function TaskDetailsSheet({
   }, [taskId]);
 
   const popupRef = useRef<HTMLDivElement>(null);
+  const openedFromKeyboardRef = useRef(false);
 
   const handleOpenFullPage = useCallback(() => {
     if (!shownTaskId) return;
@@ -73,14 +74,20 @@ export default function TaskDetailsSheet({
         data-task-view
         data-shortcuts="allow"
         ref={popupRef}
-        className="max-h-[90vh] gap-0 p-0"
+        className="max-h-[90vh] gap-0 p-0 outline-none"
         // Focusing the first control would pop a tooltip over the actions
         // every time the sheet opens on touch; focus the popup itself.
-        initialFocus={popupRef}
+        initialFocus={() => {
+          openedFromKeyboardRef.current =
+            document.activeElement?.matches(":focus-visible") ?? false;
+          return popupRef.current ?? true;
+        }}
         finalFocus={() =>
-          document.querySelector<HTMLElement>(
+          openedFromKeyboardRef.current &&
+          (document.querySelector<HTMLElement>(
             `[data-task-id="${lastTaskIdRef.current}"]`,
-          ) ?? true
+          ) ??
+            true)
         }
       >
         {shownTaskId && (

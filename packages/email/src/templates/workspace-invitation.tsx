@@ -46,7 +46,8 @@ export type WorkspaceInvitationEmailCopy = {
 };
 
 const DEFAULT_COPY: WorkspaceInvitationEmailCopy = {
-  subject: "{{inviterName}} invited you to join {{workspaceName}} on PM Studio",
+  subject:
+    "{{inviterName}} invited you to join {{workspaceName}} on {{instanceName}}",
   preview: "You're invited to {{workspaceName}} on PM Studio",
   title: "Join {{workspaceName}}",
   subtitle:

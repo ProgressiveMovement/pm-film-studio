@@ -24,8 +24,8 @@ export function PropertyRow({
     >
       <dt
         className={cn(
-          "w-21 shrink-0 truncate pl-2 text-[10.5px] font-semibold uppercase tracking-[.09em] text-[var(--color-faint)]",
-          align === "start" && "flex h-8 items-center",
+          "line-clamp-2 w-21 shrink-0 hyphens-auto break-words pl-2 text-[10.5px] font-semibold uppercase tracking-[.09em] text-[var(--color-faint)]",
+          align === "start" && "mt-2",
         )}
       >
         {label}

@@ -15,6 +15,11 @@
   --destructive-foreground: #d70015;
   --info: #575756;
   --info-foreground: #575756;
+  /* Kaneo colours the priority marks blue, amber and orange since 2.47.1; here
+     low and medium stay grey and high takes the signal orange. */
+  --priority-low: var(--priority-bar);
+  --priority-medium: var(--priority-bar);
+  --priority-high: var(--warning);
   --priority-urgent: #d70015;
   --due-overdue: #d70015;
   --paper-fill: rgba(255, 255, 255, 0.78);

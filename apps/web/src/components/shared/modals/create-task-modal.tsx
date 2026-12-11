@@ -22,6 +22,8 @@ import {
 } from "@/components/custom-fields/missing-required-fields";
 import type { CustomFieldDefinition } from "@/components/project/custom-fields/types";
 import TaskDescriptionEditor from "@/components/task/task-description-editor";
+import TaskDueDatePicker from "@/components/task/task-due-date-picker";
+import { TaskRecurrenceBadge } from "@/components/task/task-recurrence-badge";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -77,6 +79,7 @@ import { useAutoGrowTextarea } from "@/hooks/use-auto-grow-textarea";
 import { stripLineBreaks } from "@/lib/strip-line-breaks";
 import useProjectStore from "@/store/project";
 import type Task from "@/types/task";
+import type { TaskRecurrence } from "@/types/task/recurrence";
 import { getInitialTaskColumn } from "./initial-task-column";
 
 type CreateTaskModalProps = {
@@ -98,7 +101,11 @@ type LabelColor =
   | "yellow"
   | "orange"
   | "pink"
-  | "red";
+  | "red"
+  | "blue"
+  | "sky"
+  | "cyan"
+  | "fuchsia";
 
 type Label = {
   id: string;
@@ -191,6 +198,30 @@ function CreateTaskModalContent({
           labelKey: "crimson" as const,
           color: "var(--destructive)",
         },
+        {
+          value: "blue" as LabelColor,
+          labelKey: "ocean" as const,
+          color:
+            "color-mix(in srgb, var(--color-blue-600) 60%, var(--muted-foreground))",
+        },
+        {
+          value: "sky" as LabelColor,
+          labelKey: "sky" as const,
+          color:
+            "color-mix(in srgb, var(--color-sky-500) 60%, var(--muted-foreground))",
+        },
+        {
+          value: "cyan" as LabelColor,
+          labelKey: "lagoon" as const,
+          color:
+            "color-mix(in srgb, var(--color-cyan-600) 60%, var(--muted-foreground))",
+        },
+        {
+          value: "fuchsia" as LabelColor,
+          labelKey: "orchid" as const,
+          color:
+            "color-mix(in srgb, var(--color-fuchsia-600) 60%, var(--muted-foreground))",
+        },
       ].map(({ labelKey, ...rest }) => ({
         ...rest,
         label: t(`common:modals.createTask.labelColors.${labelKey}`),
@@ -206,7 +237,9 @@ function CreateTaskModalContent({
   const { data: workspaceLabels = [] } = useGetLabelsByWorkspace(
     workspace?.id || "",
   );
-  const { canCreateTasks, canCreateLabels } = useWorkspacePermission();
+  const { canCreateTasks, canCreateLabels, canUpdateTasks } =
+    useWorkspacePermission();
+  const canAddTaskLabels = canCreateLabels() && canUpdateTasks();
   const canCreateTaskCapability = canCreateTasks();
   const canCreateLabelCapability = canCreateLabels();
 
@@ -217,8 +250,12 @@ function CreateTaskModalContent({
   const [assigneeId, setAssigneeId] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
+  const [recurrence, setRecurrence] = useState<TaskRecurrence | null>(null);
   const [startDateOpen, setStartDateOpen] = useState(false);
   const [dueDateOpen, setDueDateOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [assigneeOpen, setAssigneeOpen] = useState(false);
   const [createMore, setCreateMore] = useState(false);
   const [labels, setLabels] = useState<Label[]>([]);
   const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false);
@@ -282,6 +319,10 @@ function CreateTaskModalContent({
   } = useGetColumns(open ? resolvedProjectId : "", { refreshOnMount: true });
   const initialColumn = getInitialTaskColumn(projectColumns, status);
   const taskStatus = status ?? initialColumn?.slug ?? "planned";
+  const canSetRecurrence = !initialColumn?.isFinal;
+  useEffect(() => {
+    if (!canSetRecurrence) setRecurrence(null);
+  }, [canSetRecurrence]);
   const awaitingColumns =
     !status &&
     Boolean(resolvedProjectId) &&
@@ -377,6 +418,7 @@ function CreateTaskModalContent({
     assigneeId ||
     startDate ||
     dueDate ||
+    recurrence ||
     selectedProjectId ||
     labels.length > 0 ||
     stagedAssetsRef.current.length > 0 ||
@@ -535,6 +577,7 @@ function CreateTaskModalContent({
           projectId: resolvedProjectId,
           startDate: startDate ? startDate.toISOString() : undefined,
           dueDate: dueDate ? dueDate.toISOString() : undefined,
+          recurrence: canSetRecurrence ? (recurrence ?? undefined) : undefined,
           status: submitStatus,
           draftAssetIds: stagedAssetsRef.current.filter((id) =>
             description.includes(`/asset/${id}`),
@@ -554,7 +597,8 @@ function CreateTaskModalContent({
         }),
       );
 
-      for (const label of labels) {
+      let labelAssignmentFailed = !canAddTaskLabels && labels.length > 0;
+      for (const label of canAddTaskLabels ? labels : []) {
         try {
           await createLabel({
             name: label.name,
@@ -562,8 +606,8 @@ function CreateTaskModalContent({
             taskId: savedTask.id,
             workspaceId: workspace.id,
           });
-        } catch (error) {
-          console.error("Failed to create label:", error);
+        } catch {
+          labelAssignmentFailed = true;
         }
       }
 
@@ -574,6 +618,10 @@ function CreateTaskModalContent({
         icon: SquarePlusIcon,
       });
 
+      if (labelAssignmentFailed) {
+        toast.error(t("common:modals.createTask.labelCreateError"));
+      }
+
       if (createMore) {
         setTitle("");
         setDescription("");
@@ -581,6 +629,7 @@ function CreateTaskModalContent({
         setAssigneeId("");
         setStartDate(undefined);
         setDueDate(undefined);
+        setRecurrence(null);
         setLabels([]);
         setLabelsStep("select");
         setSearchValue("");
@@ -826,7 +875,7 @@ function CreateTaskModalContent({
 
             <div className="flex flex-wrap items-center gap-2 py-2">
               {!explicitProjectId && (
-                <Popover>
+                <Popover open={projectOpen} onOpenChange={setProjectOpen}>
                   <PopoverTrigger asChild>
                     <button
                       type="button"
@@ -863,6 +912,7 @@ function CreateTaskModalContent({
                               !submittingRef.current
                             ) {
                               setSelectedProjectId(workspaceProject.id);
+                              setProjectOpen(false);
                             }
                           }}
                         >
@@ -922,7 +972,7 @@ function CreateTaskModalContent({
                 </PopoverContent>
               </Popover>
 
-              <Popover>
+              <Popover open={priorityOpen} onOpenChange={setPriorityOpen}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -948,7 +998,10 @@ function CreateTaskModalContent({
                         key={option.value}
                         type="button"
                         className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-accent/50 text-left transition-colors h-8"
-                        onClick={() => setPriority(option.value as Priority)}
+                        onClick={() => {
+                          setPriority(option.value as Priority);
+                          setPriorityOpen(false);
+                        }}
                       >
                         {getPriorityIcon(option.value)}
                         <span className="text-sm">{option.label}</span>
@@ -961,7 +1014,7 @@ function CreateTaskModalContent({
                 </PopoverContent>
               </Popover>
 
-              <Popover>
+              <Popover open={assigneeOpen} onOpenChange={setAssigneeOpen}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -998,7 +1051,10 @@ function CreateTaskModalContent({
                     <button
                       type="button"
                       className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-accent/50 text-left transition-colors h-8"
-                      onClick={() => setAssigneeId("")}
+                      onClick={() => {
+                        setAssigneeId("");
+                        setAssigneeOpen(false);
+                      }}
                     >
                       <div
                         className="w-6 h-6 rounded-full bg-muted border border-border flex items-center justify-center"
@@ -1020,7 +1076,10 @@ function CreateTaskModalContent({
                         key={member.id}
                         type="button"
                         className="w-full flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-accent/50 text-left transition-colors h-8"
-                        onClick={() => setAssigneeId(member.id)}
+                        onClick={() => {
+                          setAssigneeId(member.id);
+                          setAssigneeOpen(false);
+                        }}
                       >
                         <Avatar className="h-6 w-6">
                           <AvatarImage
@@ -1047,7 +1106,7 @@ function CreateTaskModalContent({
                     type="button"
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors border border-border hover:bg-accent/50",
-                      dueDate
+                      dueDate || recurrence
                         ? "bg-accent/30 text-foreground"
                         : "text-muted-foreground",
                     )}
@@ -1058,30 +1117,35 @@ function CreateTaskModalContent({
                         ? formatDateMedium(dueDate)
                         : t("common:modals.createTask.dueDate")}
                     </span>
+                    <TaskRecurrenceBadge task={{ recurrence }} asText />
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-65 p-0" align="start">
-                  <DatePickerMenu
+                  <TaskDueDatePicker
                     label={t("common:modals.createTask.dueDate")}
-                    placeholder={t("tasks:datePicker.dueDatePlaceholder")}
-                    clearLabel={t("common:modals.createTask.clearDueDate")}
-                    value={dueDate ?? null}
-                    onChange={(date) => {
+                    clearLabel={t("tasks:popover.dueDate.clear")}
+                    dueDate={dueDate ?? null}
+                    startDate={startDate}
+                    recurrence={recurrence}
+                    onDateChange={(date) => {
                       setDueDate(date ?? undefined);
-                      setDueDateOpen(false);
+                      // Keep a repeating task's picker open to show its upcoming dates.
+                      if (!recurrence || !date) setDueDateOpen(false);
                     }}
-                    bounds={startDate ? { before: startDate } : undefined}
-                    formatLimit={(date) =>
-                      t("tasks:datePicker.startsOn", { date })
-                    }
+                    onRecurrenceChange={setRecurrence}
+                    canSetRecurrence={canSetRecurrence}
                   />
                 </PopoverContent>
               </Popover>
 
-              <Popover open={labelsOpen} onOpenChange={setLabelsOpen}>
+              <Popover
+                open={canAddTaskLabels && labelsOpen}
+                onOpenChange={setLabelsOpen}
+              >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
+                    disabled={!canAddTaskLabels}
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors border border-border hover:bg-accent/50",
                       labels.length > 0
