@@ -3616,7 +3616,7 @@
 			}
 		},
 		"calendar": {
-			"pageTitle": "{{name}} · Calendar",
+			"pageTitle": "{{name}} / Calendar",
 			"title": "Calendar",
 			"previousMonth": "Previous month",
 			"nextMonth": "Next month",
@@ -3631,7 +3631,7 @@
 		},
 		"gantt": {
 			"searchPlaceholder": "Search scheduled tickets...",
-			"pageTitle": "{{name}} · Gantt",
+			"pageTitle": "{{name}} / Gantt",
 			"title": "Gantt Timeline",
 			"jumpToToday": "Jump to today",
 			"hideTasks": "Hide tasks",
